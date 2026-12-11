@@ -1126,7 +1126,10 @@ func ghostOf(e *node) *node {
 	g.parent, g.first, g.last, g.next, g.nchild = nil, nil, nil, nil, 0
 	g.shadows, g.cols, g.rows, g.frags = slices.Clone(e.shadows), slices.Clone(e.cols), slices.Clone(e.rows), slices.Clone(e.frags)
 	for c := e.first; c != nil; c = c.next {
-		if c.leaving == 0 {
+		// Ducter: a child already taken back by the node pool this frame
+		// has no state; it shows nothing, and copying it dereferenced nil
+		// (egoist/mygo#2751 on the 0.11 line).
+		if c.leaving == 0 && c.st != nil {
 			g.add(ghostOf(c))
 		}
 	}
