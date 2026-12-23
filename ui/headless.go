@@ -23,6 +23,8 @@ type headless struct {
 	// maxButton is where the view shows the maximize button.
 	maxButton Rect
 	img       raster.Renderer
+	// unpainted is set while img hasn't drawn last (PaintOnImage).
+	unpainted bool
 	// text is the window's text system, its own so that the Tester's
 	// frames shape and paint apart from the other windows' (textSystem).
 	text *text.System
@@ -126,6 +128,10 @@ func (h *headless) textSystem() *text.System {
 }
 func (h *headless) present(s *scene.Scene) {
 	h.last = s
+	if PaintOnImage {
+		h.unpainted = true
+		return
+	}
 	h.img.Render(s)
 }
 func (h *headless) afterTimer(at time.Time) {
@@ -256,6 +262,10 @@ func (h *headless) placeGlass([]platform.GlassPlacement)           {}
 func (h *headless) tabIntoWebView(v NativeWebView, back bool)      { h.tabbedInto, h.tabbedBack = v, back }
 func (h *headless) platformWebView(NativeWebView) platform.WebView { return nil }
 func (h *headless) image() *image.RGBA {
+	if h.unpainted {
+		h.unpainted = false
+		h.img.Render(h.last)
+	}
 	m := &h.img.Image
 	return &image.RGBA{Pix: m.RGBA(), Stride: 4 * m.W, Rect: image.Rect(0, 0, m.W, m.H)}
 }
